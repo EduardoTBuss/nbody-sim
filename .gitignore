@@ -9,6 +9,8 @@ venv/
 # Simulation cache (large state dumps)
 *.npz
 
-# Signature plots (energia_marco1.png) are versioned on purpose; ignore others.
+# Signature plots are versioned on purpose; ignore everything else.
 *.png
 !experiments/energia_marco1.png
+!experiments/energy_drift_comparison.png
+!experiments/marco2_solar_system.png

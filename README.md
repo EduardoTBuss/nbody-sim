@@ -33,6 +33,7 @@ Structure of Arrays (SoA), 3D-ready (z = 0 for planar problems):
 | `diagnostics.py` | conserved quantities: energy, momentum, angular momentum, CoM |
 | `simulation.py` | engine + history recording (decoupled from rendering) |
 | `initial_conditions.py` | scenario builders (e.g. Sun-Earth) |
+| `data_loader.py` | real Solar System state from JPL Horizons (cached, offline fallback) |
 
 ### Integrator order / symplecticity
 
@@ -55,6 +56,55 @@ python -m experiments.marco1_two_body      # from repo root
 Produces `experiments/energia_marco1.png` and prints the validation numbers
 (measured period, leapfrog vs Euler energy drift, momentum/CoM/angular-momentum
 conservation).
+
+## Run Milestone 2 (real Solar System)
+
+```bash
+python -m experiments.marco2_solar_system
+```
+
+Loads the Sun + 8 planets at epoch **J2000** from **JPL Horizons** (via
+`astroquery`), converts to AU/year/M_sun, and integrates 100 years with leapfrog.
+
+- **Caching:** the first run queries Horizons and writes
+  `data/cache/solar_system_J2000.npz`; subsequent runs load from that cache and
+  never touch the network (`force_refresh=True` to re-query).
+- **Offline fallback:** if `astroquery` or the network is unavailable, embedded
+  *approximate* J2000 vectors are used so the simulation still runs anywhere
+  (clearly flagged on stdout; not ephemeris-grade).
+- Saves `experiments/marco2_solar_system.png` (orbits + energy drift) and the
+  trajectory history `data/cache/marco2_trajectory.npz` for a future renderer.
+
+Measured inner-planet periods (Horizons data, 100-yr leapfrog run) vs. real:
+
+| Planet | Measured | Real | Error |
+|---|---|---|---|
+| Mercury | 0.24092 | 0.2408 | 0.05% |
+| Venus | 0.61519 | 0.6152 | 0.002% |
+| Earth | 0.99995 | 1.0000 | 0.005% |
+| Mars | 1.88004 | 1.8808 | 0.04% |
+
+Conservation: `max |dE/E| = 3.5e-7` (bounded), `|dL/L| = 3.5e-14`,
+`CoM drift = 1e-14 AU`.
+
+## Signature experiment: integrator energy drift
+
+```bash
+python -m experiments.energy_drift_comparison
+```
+
+Integrates the same eccentric Sun-Earth orbit for ~400 orbits with all four
+schemes and plots `|dE/E0|(t)` (log-y). Saves the headline figure
+`experiments/energy_drift_comparison.png`. Final relative drift:
+
+| Integrator | Final \|dE/E0\| |
+|---|---|
+| RK4 (4th, non-sympl.) | 2.9e-7 |
+| Leapfrog/Verlet (2nd, sympl.) | 7.5e-6 |
+| Semi-implicit Euler (1st, sympl.) | 2.5e-3 |
+| Explicit Euler (1st, non-sympl.) | **9.1e-1** (orbit spirals out) |
+
+The symplectic schemes stay bounded; explicit Euler grows secularly to ~91%.
 
 ## Tests
 

@@ -35,6 +35,40 @@ M_EARTH = 3.003e-6   # Earth mass in solar masses (M_earth / M_sun)
 M_JUPITER = 9.543e-4  # Jupiter mass in solar masses (handy for later milestones)
 
 # ---------------------------------------------------------------------------
+# Planetary masses in solar masses (M_planet / M_sun).
+#
+# These come from IAU / JPL planetary GM values divided by GM_sun; they are
+# *physical constants*, NOT taken from the Horizons state query (which returns
+# only positions/velocities). Keeping them here guarantees a single source of
+# truth and that the unit system stays self-consistent.
+#
+# Source: JPL planetary GM (DE440) / GM_sun. Mercury and Venus have no moons
+# so their GM is the bare planet; Earth/Mars/giants are the *planet barycenter*
+# (planet + its moons), which is what a Horizons "barycenter" query positions.
+# ---------------------------------------------------------------------------
+M_MERCURY = 1.6601e-7   # 0.0553  M_earth
+M_VENUS   = 2.4478e-6   # 0.8150  M_earth
+M_MARS    = 3.2272e-7   # 0.1074  M_earth (Mars system barycenter)
+M_JUPITER_SYS = 9.5479e-4  # Jupiter system barycenter (planet + Galilean moons)
+M_SATURN  = 2.8585e-4
+M_URANUS  = 4.3662e-5
+M_NEPTUNE = 5.1514e-5
+
+# Mapping name -> mass [M_sun], used by the data loader. The Sun is included
+# for completeness. "Jupiter" here is the system barycenter mass.
+PLANET_MASSES = {
+    "Sun":     M_SUN,
+    "Mercury": M_MERCURY,
+    "Venus":   M_VENUS,
+    "Earth":   M_EARTH,
+    "Mars":    M_MARS,
+    "Jupiter": M_JUPITER_SYS,
+    "Saturn":  M_SATURN,
+    "Uranus":  M_URANUS,
+    "Neptune": M_NEPTUNE,
+}
+
+# ---------------------------------------------------------------------------
 # Reference lengths / times (already the natural units, kept explicit so that
 # downstream code never hard-codes a "1.0" whose meaning is implicit).
 # ---------------------------------------------------------------------------
@@ -52,6 +86,11 @@ V_EARTH_CIRC = 2.0 * np.pi  # ~6.2832 AU/year
 AU_IN_METERS = 1.495978707e11      # 1 AU in meters
 YEAR_IN_SECONDS = 3.1557e7         # 1 Julian year in seconds (approx.)
 M_SUN_IN_KG = 1.98892e30           # 1 solar mass in kg
+
+# JPL Horizons reports velocities in AU/day; our unit system uses AU/year.
+# A Julian year is exactly 365.25 days, so multiply AU/day by this to get
+# AU/year. This is the single conversion the data loader needs.
+DAYS_PER_YEAR = 365.25
 
 
 def au_to_m(x):

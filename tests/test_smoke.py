@@ -96,6 +96,45 @@ def test_registry():
     assert isinstance(get_integrator("leapfrog"), Leapfrog)
 
 
+def test_data_loader_fallback_offline():
+    """The offline fallback yields a sane, CoM-centered Solar System.
+
+    Network-free and deterministic: builds the embedded approximate vectors,
+    recenters, and checks shapes, unit sanity (Earth ~1 AU and ~2*pi AU/yr),
+    and that the CoM is at the origin at rest.
+    """
+    from src.data_loader import _fallback_state, _recenter_com
+
+    pos, vel, mass, names = _fallback_state()
+    pos, vel = _recenter_com(pos, vel, mass)
+
+    assert pos.shape == (9, 3) and vel.shape == (9, 3) and mass.shape == (9,)
+    assert names[0] == "Sun" and names[3] == "Earth"
+
+    # Earth ~1 AU and ~2*pi AU/yr (the defining scale of the unit system).
+    earth = names.index("Earth")
+    assert abs(np.linalg.norm(pos[earth]) - 1.0) < 0.05
+    assert abs(np.linalg.norm(vel[earth]) - 2 * np.pi) < 0.5
+
+    # CoM at origin, total momentum zero (to machine precision).
+    com = np.sum(mass[:, None] * pos, axis=0) / mass.sum()
+    P = np.sum(mass[:, None] * vel, axis=0)
+    assert np.linalg.norm(com) < 1e-12
+    assert np.linalg.norm(P) < 1e-12
+
+
+def test_data_loader_cache_no_network():
+    """If a cache exists, loading with network disabled must use it (no net)."""
+    from src.data_loader import _cache_path, load_solar_system
+
+    if not os.path.exists(_cache_path()):
+        import pytest
+        pytest.skip("no cache present; run experiments.marco2_solar_system once")
+    state, meta = load_solar_system(allow_network=False, verbose=False)
+    assert meta["source"] == "cache"
+    assert state.n == 9
+
+
 if __name__ == "__main__":
     # Run as a plain script for a quick check without pytest.
     for name, fn in sorted(globals().items()):
