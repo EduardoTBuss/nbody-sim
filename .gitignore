@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Simulation cache (large state dumps)
+*.npz
+
+# Signature plots (energia_marco1.png) are versioned on purpose; ignore others.
+*.png
+!experiments/energia_marco1.png
