@@ -14,3 +14,9 @@ venv/
 !experiments/energia_marco1.png
 !experiments/energy_drift_comparison.png
 !experiments/marco2_solar_system.png
+
+# Visualization assets (screenshots / GIF) are versioned for the README.
+!assets/
+!assets/*.png
+*.gif
+!assets/*.gif

@@ -106,6 +106,54 @@ schemes and plots `|dE/E0|(t)` (log-y). Saves the headline figure
 
 The symplectic schemes stay bounded; explicit Euler grows secularly to ~91%.
 
+## Visualization (Milestone 3): space-grade 2D Pygame renderer
+
+```bash
+python -m experiments.visualize                     # live integration (default)
+python -m experiments.visualize --mode replay       # play the cached trajectory
+python -m experiments.visualize --view full         # full system (out to Neptune)
+python -m experiments.visualize --integrator rk4    # start on a different scheme
+```
+
+![Solar System — inner view](assets/screenshot.png)
+
+The renderer (`src/render.py`) is **100% decoupled from the physics**: it never
+reimplements gravity or time-stepping. Every position it draws comes from the
+existing engine — live integration calls `integrators.get_integrator(name).step`
+with accelerations from `forces.accelerations`, and the live `|dE/E0|` HUD readout
+comes straight from `diagnostics.total_energy`. Two modes:
+
+- **live** — one engine step per (sub)frame from the `data_loader` initial state.
+  Cycle the integrator on the fly (`I`) to *watch* symplectic vs. non-symplectic
+  stability diverge in the energy readout.
+- **replay** — plays back `data/cache/marco2_trajectory.npz`. Falls back to live
+  automatically if the cache is absent.
+
+### Controls
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| `SPACE` | pause / resume | `T` | toggle trails |
+| `+` / `-` | faster / slower time | `L` | toggle labels |
+| `I` | cycle integrator (euler→symplectic→leapfrog→rk4) | `C` | clear trails |
+| `V` | toggle inner / full view | `R` | reset simulation |
+| scroll | zoom | drag | pan |
+| `H` | controls overlay | `ESC` / `Q` | quit |
+
+### Headless capture (no display)
+
+Renders frames offscreen and writes a PNG (and an optional GIF via Pillow) — used
+to produce the README image on a machine without a window server:
+
+```bash
+python -m experiments.visualize --headless --frames 360 --substeps 40 \
+    --view full --screenshot assets/screenshot_full.png --gif assets/orbits.gif
+```
+
+Visual identity: deep blue-black void with a seeded static star field, soft
+anti-aliased glowing disks (sized by `log` of mass with a clickable minimum, not
+real radii), fading per-body orbit trails, and a monospace mission-control HUD.
+
 ## Tests
 
 ```bash
