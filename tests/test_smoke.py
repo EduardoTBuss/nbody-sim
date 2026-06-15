@@ -53,6 +53,48 @@ def test_gradient_check_force_is_neg_grad_potential():
     assert max_err < 1e-7, f"gradient check failed: max err {max_err:.3e}"
 
 
+def test_gradient_check_with_softening_is_consistent():
+    """a_i = -(1/m_i) dU/dr_i must ALSO hold when softening eps > 0.
+
+    The README claims force and potential use the same sqrt(r^2 + eps^2), so
+    they stay mutually consistent under softening. The unsoftened gradient check
+    above does not exercise that path; this one does (eps = 0.05 AU), proving the
+    softened force in forces.py is the exact gradient of the softened potential
+    in diagnostics.py -- not just for the eps = 0 limit.
+    """
+    pos, _, mass = _random_system(n=6, seed=42)
+    eps = 0.05
+    acc = accelerations(pos, mass, G, softening=eps)
+
+    h = 1e-6
+    num_acc = np.zeros_like(pos)
+    for i in range(pos.shape[0]):
+        for d in range(3):
+            pp = pos.copy(); pp[i, d] += h
+            pm = pos.copy(); pm[i, d] -= h
+            dU = (potential_energy(pp, mass, G, softening=eps)
+                  - potential_energy(pm, mass, G, softening=eps)) / (2 * h)
+            num_acc[i, d] = -dU / mass[i]
+
+    max_err = np.max(np.abs(acc - num_acc))
+    assert max_err < 1e-6, f"softened gradient check failed: max err {max_err:.3e}"
+
+
+def test_single_body_has_finite_zero_dynamics():
+    """N = 1 edge case: a lone body has zero acceleration and zero potential.
+
+    The vectorized force kernel materializes a [1,1,3] tensor and zeroes its
+    diagonal; the potential's strict upper triangle is empty. Both must yield a
+    finite, well-defined zero rather than a NaN/inf from the empty/self terms.
+    """
+    pos = np.array([[1.0, 2.0, 3.0]])
+    mass = np.array([2.5])
+    acc = accelerations(pos, mass, G)
+    U = potential_energy(pos, mass, G)
+    assert np.all(np.isfinite(acc)) and np.allclose(acc, 0.0)
+    assert np.isfinite(U) and U == 0.0
+
+
 def test_diagonal_no_self_force():
     """A single isolated body feels zero acceleration."""
     pos = np.array([[1.0, 2.0, 3.0]])

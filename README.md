@@ -7,7 +7,7 @@
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![NumPy](https://img.shields.io/badge/NumPy-vectorized-013243)
-![tests](https://img.shields.io/badge/tests-33%20passed-success)
+![tests](https://img.shields.io/badge/tests-35%20passed-success)
 ![integrators](https://img.shields.io/badge/integrators-Euler%20%7C%20Verlet%20%7C%20RK4-orange)
 
 ---
@@ -184,7 +184,9 @@ validação nos experimentos e na suíte de testes.
 
 Como prova de que força e potencial são mutuamente consistentes, há um **gradient check**:
 verificar que $\mathbf{a}_i = -\tfrac{1}{m_i}\nabla_{\mathbf{r}_i} U$ por diferenças
-finitas centrais. Erro máximo medido **< 1e-7**.
+finitas centrais. Erro máximo medido **< 1e-7** no caso newtoniano ($\varepsilon = 0$) e
+**< 1e-6** com softening ($\varepsilon > 0$) — confirmando que força e potencial usam a
+mesma $\sqrt{r^2 + \varepsilon^2}$ também no regime regularizado.
 
 ---
 
@@ -308,7 +310,8 @@ python -m experiments.visualize --headless --frames 360 --substeps 40 \
 python -m pytest tests/ -q
 ```
 
-**33 testes.** Cobrem: gradient check do núcleo (força = $-\nabla U$/m), conservação
+**35 testes.** Cobrem: gradient check do núcleo (força = $-\nabla U$/m, com e sem
+softening), conservação
 parametrizada nos 4 integradores, problema de dois corpos, golden/regressão por hash,
 testes baseados em propriedades com Hypothesis, e o loader offline. (`test_smoke.py`
 também roda como script: `python tests/test_smoke.py`.)
@@ -350,7 +353,7 @@ e baricentro na precisão de máquina.
 | RK4 | 4 | não | 2,9e-7 (ótimo a curto prazo; deriva secular lenta) |
 
 ### Suíte de testes
-**33 passed** — conservação parametrizada (4 integradores), dois corpos, golden por hash,
+**35 passed** — conservação parametrizada (4 integradores), dois corpos, golden por hash,
 property-based (Hypothesis), loader offline.
 
 ---
