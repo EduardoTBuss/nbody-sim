@@ -3,3 +3,5 @@ matplotlib>=3.7
 astroquery>=0.4.7  # Milestone 2: real ephemerides from JPL Horizons (optional at runtime; offline fallback provided)
 pygame>=2.5        # Milestone 3: 2D real-time / replay visualization (src/render.py)
 pillow>=9.0        # optional: GIF export for the headless renderer
+pytest>=7.0        # test suite
+hypothesis>=6.0    # property-based tests (tests/test_properties.py; skipped if absent)

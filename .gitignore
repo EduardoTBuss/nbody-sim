@@ -8,6 +8,9 @@ venv/
 
 # Simulation cache (large state dumps)
 *.npz
+# ...except the small golden regression reference, which MUST be versioned so
+# tests/test_golden.py works on a clean checkout.
+!tests/golden/*.npz
 
 # Signature plots are versioned on purpose; ignore everything else.
 *.png
