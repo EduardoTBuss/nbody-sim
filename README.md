@@ -1,394 +1,394 @@
-# nbody-sim — Simulador Gravitacional de N Corpos
+# nbody-sim — Gravitational N-Body Simulator
 
-> Simulador gravitacional de N corpos escrito do zero em Python + NumPy, cujo núcleo
-> é um **integrador numérico plugável** validado por **leis de conservação**. A tese do
-> projeto: *qual integrador você usa importa mais que a precisão por passo* — Euler
-> explícito faz órbitas espiralarem, integradores simpléticos conservam energia para sempre.
+> A gravitational N-body simulator written from scratch in Python + NumPy, whose core
+> is a **pluggable numerical integrator** validated by **conservation laws**. The thesis
+> of the project: *which integrator you use matters more than per-step accuracy* — explicit
+> Euler makes orbits spiral out, symplectic integrators conserve energy forever.
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-blue)
 ![NumPy](https://img.shields.io/badge/NumPy-vectorized-013243)
 ![tests](https://img.shields.io/badge/tests-35%20passed-success)
 ![integrators](https://img.shields.io/badge/integrators-Euler%20%7C%20Verlet%20%7C%20RK4-orange)
+![license](https://img.shields.io/badge/license-MIT-green)
 
 ---
 
-## A figura-assinatura
+## The signature figure
 
-![Deriva de energia por integrador](experiments/energy_drift_comparison.png)
+![Energy drift per integrator](experiments/energy_drift_comparison.png)
 
-**A mesma órbita Sol-Terra (excêntrica, e ≈ 0,19), o mesmo passo `dt`, ~400 órbitas —
-só muda o integrador.** O eixo vertical é a deriva relativa de energia
-$|\Delta E / E_0|$ em escala logarítmica:
+**The same Sun–Earth orbit (eccentric, e ≈ 0.19), the same step `dt`, ~400 orbits —
+only the integrator changes.** The vertical axis is the relative energy drift
+$|\Delta E / E_0|$ on a logarithmic scale:
 
-- **Euler explícito (vermelho)** cresce de forma **secular e monotônica** até ~91% —
-  cada passo injeta energia espúria na órbita, que **espirala para fora**. É o que
-  acontece num simulador ingênuo. Não é um erro de implementação: é uma propriedade
-  estrutural do método.
-- **Euler semi-implícito e Leapfrog (laranja/azul)** são **simpléticos**: o erro de
-  energia fica **limitado e oscilante** em torno do valor verdadeiro, sem deriva
-  acumulada — para sempre. Leapfrog (2ª ordem) tem uma banda de erro muito menor que
-  o Euler semi-implícito (1ª ordem).
-- **RK4 (verde)** é o mais preciso a curto prazo (4ª ordem), mas **não é simplético**:
-  uma deriva secular lenta se infiltra e, em integrações muito longas, ele acaba
-  perdendo para os esquemas simpléticos.
+- **Explicit Euler (red)** grows in a **secular, monotonic** way up to ~91% — every
+  step injects spurious energy into the orbit, which **spirals outward**. This is what
+  happens in a naive simulator. It is not an implementation bug: it is a structural
+  property of the method.
+- **Semi-implicit Euler and Leapfrog (orange/blue)** are **symplectic**: the energy
+  error stays **bounded and oscillating** around the true value, with no accumulated
+  drift — forever. Leapfrog (2nd order) has a much narrower error band than
+  semi-implicit Euler (1st order).
+- **RK4 (green)** is the most accurate in the short term (4th order), but it is **not
+  symplectic**: a slow secular drift creeps in and, over very long integrations, it
+  eventually loses to the symplectic schemes.
 
-Esse é o argumento central do projeto, tornado visível. O resto do código existe para
-sustentar essa figura com rigor.
+This is the central argument of the project, made visible. The rest of the code exists to
+back this figure up with rigor.
 
-### A visualização (Pygame, "space-grade")
+### The visualization (Pygame, "space-grade")
 
-| Sistema interno (Sol → Marte) | Sistema completo (até Netuno) |
+| Inner system (Sun → Mars) | Full system (out to Neptune) |
 |:---:|:---:|
-| ![Visão interna](assets/screenshot.png) | ![Visão completa](assets/screenshot_full.png) |
+| ![Inner view](assets/screenshot.png) | ![Full view](assets/screenshot_full.png) |
 
-![Órbitas animadas](assets/orbits.gif)
-
----
-
-## O que é / por que é interessante
-
-A maioria dos simuladores gravitacionais "de fim de semana" usa Euler explícito porque
-é o método óbvio: atualize posição com a velocidade, atualize velocidade com a
-aceleração. O problema é que **as órbitas espiralam** — a energia cresce sem limite e a
-simulação mente sobre a física depois de algumas dezenas de órbitas.
-
-Este projeto trata o **integrador temporal** como o objeto de estudo de primeira classe.
-Os quatro esquemas (Euler explícito, Euler semi-implícito, Leapfrog/Velocity-Verlet, RK4)
-vivem atrás de uma interface comum e podem ser trocados em **uma linha** — ou ao vivo, com
-uma tecla, dentro da visualização. Isso permite *comparar* simplético vs. não-simplético
-em vez de só afirmar a diferença, e usar as **leis de conservação** (energia, momento
-linear, momento angular, centro de massa) como critério objetivo de corretude.
-
-O resultado é validado em dois marcos: o sistema Sol-Terra analítico (Marco 1) e o
-**Sistema Solar real**, com efemérides da NASA JPL Horizons na época J2000 (Marco 2).
+![Animated orbits](assets/orbits.gif)
 
 ---
 
-## Fundamentação teórica
+## What it is / why it's interesting
 
-### 1. Gravitação e o sistema de EDOs
+Most "weekend" gravitational simulators use explicit Euler because it is the obvious
+method: update position with velocity, update velocity with acceleration. The problem is
+that **the orbits spiral** — energy grows without bound and the simulation lies about the
+physics after a few dozen orbits.
 
-A força gravitacional sobre o corpo $i$ devida aos demais (lei de Newton) gera a
-aceleração
+This project treats the **time integrator** as a first-class object of study. The four
+schemes (explicit Euler, semi-implicit Euler, Leapfrog/Velocity-Verlet, RK4) live behind
+a common interface and can be swapped in **one line** — or live, with a keystroke, inside
+the visualization. This makes it possible to *compare* symplectic vs. non-symplectic
+rather than just assert the difference, and to use the **conservation laws** (energy,
+linear momentum, angular momentum, center of mass) as an objective correctness criterion.
+
+The result is validated at two milestones: the analytic Sun–Earth system (Milestone 1) and
+the **real Solar System**, with NASA JPL Horizons ephemerides at the J2000 epoch
+(Milestone 2).
+
+---
+
+## Theoretical background
+
+### 1. Gravitation and the ODE system
+
+The gravitational force on body $i$ due to the others (Newton's law) produces the
+acceleration
 
 $$
 \mathbf{a}_i \;=\; \frac{\mathbf{F}_i}{m_i}
 \;=\; G \sum_{j \neq i} m_j \, \frac{\mathbf{r}_j - \mathbf{r}_i}{\lVert \mathbf{r}_j - \mathbf{r}_i \rVert^{3}}.
 $$
 
-Cada corpo é descrito por posição e velocidade. Escrevendo o estado como
-$\mathbf{y} = (\mathbf{x}, \mathbf{v})$, o problema vira um **sistema de EDOs de 1ª ordem**:
+Each body is described by position and velocity. Writing the state as
+$\mathbf{y} = (\mathbf{x}, \mathbf{v})$, the problem becomes a **first-order system of ODEs**:
 
 $$
 \dot{\mathbf{x}} = \mathbf{v}, \qquad \dot{\mathbf{v}} = \mathbf{a}(\mathbf{x}).
 $$
 
-É exatamente essa forma que os integradores recebem: uma função
-`accel_fn(pos) -> acc` que avalia $\mathbf{a}(\mathbf{x})$, e nada mais. O integrador
-nunca sabe qual é a lei de força.
+This is exactly the form the integrators receive: a function
+`accel_fn(pos) -> acc` that evaluates $\mathbf{a}(\mathbf{x})$, and nothing more. The
+integrator never knows what the force law is.
 
-### 2. Nondimensionalização AU / ano / M☉ e por que G = 4π²
+### 2. AU / year / M☉ nondimensionalization and why G = 4π²
 
-Trabalhar em SI carrega a incerteza de medida de $G$ e números gigantescos. Adotamos o
-sistema **astronômico**: comprimento em unidades astronômicas (AU), tempo em anos, massa
-em massas solares (M☉). Nesse sistema $G$ deixa de ser uma constante medida e vira um
-número **exato**.
+Working in SI carries the measurement uncertainty of $G$ and enormous numbers. We adopt
+the **astronomical** system: length in astronomical units (AU), time in years, mass in
+solar masses (M☉). In this system $G$ stops being a measured constant and becomes an
+**exact** number.
 
-Pela 3ª lei de Kepler, uma órbita circular de raio $a$ em torno de uma massa $M$ tem
-período
+By Kepler's third law, a circular orbit of radius $a$ around a mass $M$ has period
 
 $$
 T^2 = \frac{4\pi^2}{G\,M}\, a^3.
 $$
 
-Por definição das nossas unidades, a Terra orbita com $a = 1\,\text{AU}$, $T = 1\,\text{ano}$
-e o Sol tem $M = 1\,\text{M}_\odot$. Substituindo:
+By definition of our units, the Earth orbits with $a = 1\,\text{AU}$, $T = 1\,\text{yr}$
+and the Sun has $M = 1\,\text{M}_\odot$. Substituting:
 
 $$
 1 = \frac{4\pi^2}{G \cdot 1} \cdot 1 \;\;\Longrightarrow\;\; \boxed{G = 4\pi^2}.
 $$
 
-Consequência prática: a velocidade orbital circular a 1 AU é exatamente
-$v_\text{circ} = \sqrt{G M / r} = 2\pi$ AU/ano, e a órbita da Terra **fecha em $t = 1$
-ano** por construção. Toda constante mora em [`src/units.py`](src/units.py) — nenhum
-número mágico vaza para o resto do código.
+Practical consequence: the circular orbital velocity at 1 AU is exactly
+$v_\text{circ} = \sqrt{G M / r} = 2\pi$ AU/yr, and the Earth's orbit **closes at $t = 1$
+yr** by construction. Every constant lives in [`src/units.py`](src/units.py) — no magic
+number leaks into the rest of the code.
 
-### 3. Softening ε — domando a singularidade 1/r²
+### 3. Softening ε — taming the 1/r² singularity
 
-A força newtoniana $\propto 1/r^2$ diverge quando dois corpos se aproximam
-($r \to 0$): um encontro próximo gera uma aceleração arbitrariamente grande que
-"explode" o integrador. A solução padrão é o **softening de Plummer**: substituir o
-denominador singular por um regularizado,
+The Newtonian force $\propto 1/r^2$ diverges when two bodies approach each other
+($r \to 0$): a close encounter produces an arbitrarily large acceleration that "blows up"
+the integrator. The standard solution is **Plummer softening**: replace the singular
+denominator with a regularized one,
 
 $$
 \mathbf{a}_i \;=\; G \sum_{j \neq i} m_j \, \frac{\mathbf{r}_j - \mathbf{r}_i}{\bigl(\lVert \mathbf{r}_j - \mathbf{r}_i \rVert^{2} + \varepsilon^{2}\bigr)^{3/2}}.
 $$
 
-Com $\varepsilon > 0$ a força é limitada por baixo para separações menores que
-$\varepsilon$; com $\varepsilon = 0$ recupera-se a gravidade newtoniana exata. O
-potencial usado nos diagnósticos usa a mesma $\sqrt{r^2 + \varepsilon^2}$, de modo que
-força e energia permanecem mutuamente consistentes (ver gradient check abaixo). Os
-marcos do Sistema Solar rodam com $\varepsilon = 0$ (newtoniano exato); o softening
-existe para cenários densos.
+With $\varepsilon > 0$ the force is bounded from above for separations smaller than
+$\varepsilon$; with $\varepsilon = 0$ exact Newtonian gravity is recovered. The potential
+used in the diagnostics uses the same $\sqrt{r^2 + \varepsilon^2}$, so that force and
+energy remain mutually consistent (see gradient check below). The Solar System milestones
+run with $\varepsilon = 0$ (exact Newtonian); softening exists for dense scenarios.
 
-### 4. Integradores simpléticos vs. não-simpléticos
+### 4. Symplectic vs. non-symplectic integrators
 
-O fluxo do sistema hamiltoniano de N corpos **preserva a estrutura simplética** do
-espaço de fase (o volume de Liouville, a 2-forma $\sum dp \wedge dq$). Um integrador é
-**simplético** quando seu mapa de um passo também preserva essa estrutura. A consequência
-profunda: um integrador simplético resolve *exatamente* um hamiltoniano vizinho
-(hamiltoniano sombra, *shadow Hamiltonian*) que difere do verdadeiro por $O(\Delta t^p)$.
-Por isso a energia da simulação **oscila em torno do valor verdadeiro com amplitude
-limitada para sempre**, em vez de derivar.
+The flow of the N-body Hamiltonian system **preserves the symplectic structure** of phase
+space (the Liouville volume, the 2-form $\sum dp \wedge dq$). An integrator is
+**symplectic** when its one-step map also preserves this structure. The deep consequence:
+a symplectic integrator solves *exactly* a neighboring Hamiltonian (the shadow
+Hamiltonian) that differs from the true one by $O(\Delta t^p)$. That is why the simulation
+energy **oscillates around the true value with bounded amplitude forever**, instead of
+drifting.
 
-Um integrador **não-simplético** não tem essa proteção: o erro de energia se acumula de
-forma **secular** (monotônica), mesmo que cada passo individual seja muito preciso.
+A **non-symplectic** integrator has no such protection: the energy error accumulates in a
+**secular** (monotonic) way, even if each individual step is very accurate.
 
-| Esquema | Ordem global | Simplético? | Comportamento da energia |
+| Scheme | Global order | Symplectic? | Energy behavior |
 |---|:---:|:---:|---|
-| Euler explícito | $O(\Delta t)$ | não | deriva secular, espirala para fora |
-| Euler semi-implícito | $O(\Delta t)$ | sim | limitada (banda larga) |
-| **Leapfrog / Velocity-Verlet** (default) | $O(\Delta t^2)$ | sim | limitada e oscilante (banda estreita) |
-| RK4 | $O(\Delta t^4)$ | não | minúscula a curto prazo, deriva secular lenta |
+| Explicit Euler | $O(\Delta t)$ | no | secular drift, spirals outward |
+| Semi-implicit Euler | $O(\Delta t)$ | yes | bounded (wide band) |
+| **Leapfrog / Velocity-Verlet** (default) | $O(\Delta t^2)$ | yes | bounded and oscillating (narrow band) |
+| RK4 | $O(\Delta t^4)$ | no | tiny in the short term, slow secular drift |
 
-A diferença entre o Euler explícito e o semi-implícito é **uma única linha**: o
-semi-implícito usa a velocidade *já atualizada* para mover a posição. Essa troca trivial
-é o que torna o esquema simplético — um exemplo didático perfeito de que a *estrutura* do
-método, não só a ordem, governa o comportamento de longo prazo.
+The difference between explicit and semi-implicit Euler is **a single line**: the
+semi-implicit one uses the *already updated* velocity to move the position. This trivial
+swap is what makes the scheme symplectic — a perfect textbook example that the *structure*
+of the method, not just its order, governs long-term behavior.
 
-**Leapfrog em forma kick-drift-kick** (o integrador default):
+**Leapfrog in kick-drift-kick form** (the default integrator):
 
 $$
 \begin{aligned}
-\mathbf{v}_{n+1/2} &= \mathbf{v}_n + \tfrac{1}{2}\,\mathbf{a}(\mathbf{x}_n)\,\Delta t && \text{(meio chute)}\\
-\mathbf{x}_{n+1} &= \mathbf{x}_n + \mathbf{v}_{n+1/2}\,\Delta t && \text{(deriva completa)}\\
-\mathbf{v}_{n+1} &= \mathbf{v}_{n+1/2} + \tfrac{1}{2}\,\mathbf{a}(\mathbf{x}_{n+1})\,\Delta t && \text{(meio chute)}
+\mathbf{v}_{n+1/2} &= \mathbf{v}_n + \tfrac{1}{2}\,\mathbf{a}(\mathbf{x}_n)\,\Delta t && \text{(half kick)}\\
+\mathbf{x}_{n+1} &= \mathbf{x}_n + \mathbf{v}_{n+1/2}\,\Delta t && \text{(full drift)}\\
+\mathbf{v}_{n+1} &= \mathbf{v}_{n+1/2} + \tfrac{1}{2}\,\mathbf{a}(\mathbf{x}_{n+1})\,\Delta t && \text{(half kick)}
 \end{aligned}
 $$
 
-O esquema é **simétrico no tempo** (reversível) e simplético; o erro local é
-$O(\Delta t^3)$, o global $O(\Delta t^2)$. Por que RK4, com erro por passo muito menor,
-acaba perdendo? Porque sua deriva, embora lenta, é **secular**: cresce sem limite com o
-número de períodos. A energia limitada do Leapfrog ganha de qualquer deriva monotônica em
-horizontes longos — exatamente o que a figura-assinatura mostra.
+The scheme is **time-symmetric** (reversible) and symplectic; the local error is
+$O(\Delta t^3)$, the global one $O(\Delta t^2)$. Why does RK4, with a much smaller per-step
+error, end up losing? Because its drift, although slow, is **secular**: it grows without
+bound with the number of periods. Leapfrog's bounded energy beats any monotonic drift over
+long horizons — exactly what the signature figure shows.
 
-### 5. Conservação como teste de corretude
+### 5. Conservation as a correctness test
 
-Num sistema isolado, momento linear $\mathbf{P}$, centro de massa e momento angular
-$\mathbf{L}$ se conservam por **simetria** (invariância translacional/rotacional da lei de
-força), **independentemente** do erro de discretização — então qualquer integrador
-sensato deve preservá-los até a precisão de máquina. A energia $E = T + U$ é o teste mais
-fino, pois separa simpléticos de não-simpléticos. Esses quatro invariantes são medidos a
-cada passo em [`src/diagnostics.py`](src/diagnostics.py) e usados como asserts de
-validação nos experimentos e na suíte de testes.
+In an isolated system, linear momentum $\mathbf{P}$, center of mass, and angular momentum
+$\mathbf{L}$ are conserved by **symmetry** (translational/rotational invariance of the
+force law), **independently** of the discretization error — so any sane integrator must
+preserve them to machine precision. Energy $E = T + U$ is the finest test, because it
+separates symplectic from non-symplectic methods. These four invariants are measured at
+every step in [`src/diagnostics.py`](src/diagnostics.py) and used as validation asserts in
+the experiments and in the test suite.
 
-Como prova de que força e potencial são mutuamente consistentes, há um **gradient check**:
-verificar que $\mathbf{a}_i = -\tfrac{1}{m_i}\nabla_{\mathbf{r}_i} U$ por diferenças
-finitas centrais. Erro máximo medido **< 1e-7** no caso newtoniano ($\varepsilon = 0$) e
-**< 1e-6** com softening ($\varepsilon > 0$) — confirmando que força e potencial usam a
-mesma $\sqrt{r^2 + \varepsilon^2}$ também no regime regularizado.
+As proof that force and potential are mutually consistent, there is a **gradient check**:
+verifying that $\mathbf{a}_i = -\tfrac{1}{m_i}\nabla_{\mathbf{r}_i} U$ by central finite
+differences. Maximum measured error **< 1e-7** in the Newtonian case ($\varepsilon = 0$)
+and **< 1e-6** with softening ($\varepsilon > 0$) — confirming that force and potential
+use the same $\sqrt{r^2 + \varepsilon^2}$ in the regularized regime too.
 
 ---
 
-## Arquitetura
+## Architecture
 
-Layout **Structure-of-Arrays (SoA)**, pronto para 3D ($z = 0$ no plano para problemas
-planares): `pos[N,3]` (AU), `vel[N,3]` (AU/ano), `mass[N]` (M☉). SoA mantém os arrays
-contíguos e permite que toda a física seja expressa por **broadcasting NumPy**, sem
-laços Python sobre pares de partículas.
+**Structure-of-Arrays (SoA)** layout, ready for 3D ($z = 0$ in the plane for planar
+problems): `pos[N,3]` (AU), `vel[N,3]` (AU/yr), `mass[N]` (M☉). SoA keeps the arrays
+contiguous and lets all the physics be expressed via **NumPy broadcasting**, with no
+Python loops over particle pairs.
 
-| Módulo | Responsabilidade |
+| Module | Responsibility |
 |---|---|
-| [`src/units.py`](src/units.py) | Sistema de unidades AU/ano/M☉, $G = 4\pi^2$ exato, massas planetárias (JPL DE440), conversões SI. Única fonte de verdade — sem números mágicos no resto do código. |
-| [`src/forces.py`](src/forces.py) | Acelerações gravitacionais $O(N^2)$ totalmente vetorizadas (tensor de diferenças `[N,N,3]` por broadcasting) com softening de Plummer. |
-| [`src/integrators.py`](src/integrators.py) | **Integrador plugável** atrás de interface comum (`Integrator.step`). Euler explícito, Euler semi-implícito, Leapfrog (default), RK4. `get_integrator(name)` seleciona por nome. |
-| [`src/diagnostics.py`](src/diagnostics.py) | Quantidades conservadas: energia $T+U$, momento linear $\mathbf{P}$, centro de massa, momento angular $\mathbf{L}$. São os critérios de corretude. |
-| [`src/simulation.py`](src/simulation.py) | Motor de simulação (`simulate`) + `State` e `History`. **Desacoplado de qualquer render** — só conhece estado, integrador e lei de força. |
-| [`src/initial_conditions.py`](src/initial_conditions.py) | Construtores de cenários (ex.: `sun_earth`), com balanceamento de momento e recentragem no CM. |
-| [`src/data_loader.py`](src/data_loader.py) | Efemérides reais do Sistema Solar via JPL Horizons (astroquery), convertidas para unidades internas, **cache em `.npz`** + fallback offline embutido. |
-| [`src/render.py`](src/render.py) | Visualização Pygame 2D. **100% desacoplada da física** — cada posição desenhada vem do motor existente, nunca reimplementa gravidade. |
+| [`src/units.py`](src/units.py) | AU/year/M☉ unit system, $G = 4\pi^2$ exact, planetary masses (JPL DE440), SI conversions. Single source of truth — no magic numbers in the rest of the code. |
+| [`src/forces.py`](src/forces.py) | Fully vectorized $O(N^2)$ gravitational accelerations (difference tensor `[N,N,3]` by broadcasting) with Plummer softening. |
+| [`src/integrators.py`](src/integrators.py) | **Pluggable integrator** behind a common interface (`Integrator.step`). Explicit Euler, semi-implicit Euler, Leapfrog (default), RK4. `get_integrator(name)` selects by name. |
+| [`src/diagnostics.py`](src/diagnostics.py) | Conserved quantities: energy $T+U$, linear momentum $\mathbf{P}$, center of mass, angular momentum $\mathbf{L}$. These are the correctness criteria. |
+| [`src/simulation.py`](src/simulation.py) | Simulation engine (`simulate`) + `State` and `History`. **Decoupled from any rendering** — it only knows about state, integrator and force law. |
+| [`src/initial_conditions.py`](src/initial_conditions.py) | Scenario builders (e.g. `sun_earth`), with momentum balancing and recentering on the CM. |
+| [`src/data_loader.py`](src/data_loader.py) | Real Solar System ephemerides via JPL Horizons (astroquery), converted to internal units, **`.npz` cache** + built-in offline fallback. |
+| [`src/render.py`](src/render.py) | 2D Pygame visualization. **100% decoupled from the physics** — every drawn position comes from the existing engine, it never reimplements gravity. |
 
-O design central é o **integrador plugável**. A interface é deliberadamente mínima:
+The central design is the **pluggable integrator**. The interface is deliberately minimal:
 
 ```python
 Integrator.step(pos, vel, mass, dt, accel_fn) -> (pos_new, vel_new)
 ```
 
-onde `accel_fn(pos) -> acc[N,3]` é um callback. O integrador não conhece a lei de força,
-o que permite trocar o esquema sem tocar na física e dirige o experimento comparativo.
+where `accel_fn(pos) -> acc[N,3]` is a callback. The integrator does not know the force
+law, which lets you swap the scheme without touching the physics and drives the
+comparative experiment.
 
 ---
 
-## Como rodar
+## How to run
 
-### Instalação
+### Installation
 
 ```bash
 pip install -r requirements.txt
 ```
 
-NumPy e Matplotlib são obrigatórios. `astroquery` (Horizons), `pygame` (visualização),
-`pillow` (export GIF), `hypothesis` (testes property-based) são opcionais — o código
-degrada com elegância quando ausentes (fallback offline, mensagens claras, skips).
+NumPy and Matplotlib are required. `astroquery` (Horizons), `pygame` (visualization),
+`pillow` (GIF export), `hypothesis` (property-based tests) are optional — the code
+degrades gracefully when they are absent (offline fallback, clear messages, skips).
 
-> Rode tudo a partir da **raiz do repositório**. Os scripts também aceitam execução
-> direta (`python experiments/arquivo.py`), mas `python -m experiments.arquivo` é o
-> caminho recomendado.
+> Run everything from the **repository root**. The scripts also accept direct execution
+> (`python experiments/file.py`), but `python -m experiments.file` is the recommended
+> path.
 
-### Marco 1 — Sol-Terra (Leapfrog, 10 anos)
+### Milestone 1 — Sun–Earth (Leapfrog, 10 years)
 
 ```bash
 python -m experiments.marco1_two_body
 ```
 
-Integra a órbita circular Sol-Terra com Leapfrog, imprime os números de validação
-(período medido, deriva de energia Leapfrog vs. Euler, conservação de P/CM/L) e salva
+Integrates the circular Sun–Earth orbit with Leapfrog, prints the validation numbers
+(measured period, Leapfrog vs. Euler energy drift, conservation of P/CM/L) and saves
 `experiments/energia_marco1.png`.
 
-### Marco 2 — Sistema Solar real (JPL Horizons, 100 anos)
+### Milestone 2 — Real Solar System (JPL Horizons, 100 years)
 
 ```bash
 python -m experiments.marco2_solar_system
 ```
 
-Carrega Sol + 8 planetas na época **J2000** via Horizons, converte para AU/ano/M☉ e
-integra 100 anos com Leapfrog. Particularidades:
+Loads Sun + 8 planets at the **J2000** epoch via Horizons, converts to AU/yr/M☉ and
+integrates 100 years with Leapfrog. Notable points:
 
-- **Cache:** a 1ª execução consulta o Horizons e grava
-  `data/cache/solar_system_J2000.npz`; execuções seguintes carregam do cache e **não
-  tocam a rede** (use `force_refresh=True` para reconsultar).
-- **Fallback offline:** sem `astroquery`/rede, usa vetores J2000 *aproximados* embutidos
-  (sinalizados no stdout; não são *ephemeris-grade*) — a simulação roda em qualquer lugar.
-- Salva `experiments/marco2_solar_system.png` (órbitas + deriva de energia) e a história
-  de trajetória `data/cache/marco2_trajectory.npz` para o renderer.
+- **Cache:** the 1st run queries Horizons and writes
+  `data/cache/solar_system_J2000.npz`; subsequent runs load from the cache and **do not
+  touch the network** (use `force_refresh=True` to re-query).
+- **Offline fallback:** without `astroquery`/network, it uses *approximate* embedded J2000
+  vectors (flagged on stdout; not *ephemeris-grade*) — the simulation runs anywhere.
+- Saves `experiments/marco2_solar_system.png` (orbits + energy drift) and the trajectory
+  history `data/cache/marco2_trajectory.npz` for the renderer.
 
-### Experimento-assinatura — deriva de energia dos 4 integradores
+### Signature experiment — energy drift of the 4 integrators
 
 ```bash
 python -m experiments.energy_drift_comparison
 ```
 
-Integra a **mesma** órbita Sol-Terra excêntrica por ~400 órbitas com os quatro esquemas e
-plota $|\Delta E / E_0|(t)$ em log-y. Gera a figura do topo,
+Integrates the **same** eccentric Sun–Earth orbit for ~400 orbits with the four schemes
+and plots $|\Delta E / E_0|(t)$ on log-y. Generates the figure at the top,
 `experiments/energy_drift_comparison.png`.
 
-### Visualização (Pygame)
+### Visualization (Pygame)
 
 ```bash
-python -m experiments.visualize                  # integração ao vivo (default)
-python -m experiments.visualize --mode replay    # reproduz a trajetória em cache
-python -m experiments.visualize --view full      # sistema completo (até Netuno)
-python -m experiments.visualize --integrator rk4 # inicia com outro integrador
+python -m experiments.visualize                  # live integration (default)
+python -m experiments.visualize --mode replay    # replay the cached trajectory
+python -m experiments.visualize --view full      # full system (out to Neptune)
+python -m experiments.visualize --integrator rk4 # start with another integrator
 ```
 
-No modo **live**, um passo do motor por (sub)quadro a partir do estado do `data_loader`;
-trocar o integrador com `I` deixa você *assistir* a estabilidade simplética vs.
-não-simplética divergir no leitor de energia do HUD ao vivo. O modo **replay** reproduz
-`data/cache/marco2_trajectory.npz` (cai para live se o cache não existir).
+In **live** mode, one engine step per (sub)frame starting from the `data_loader` state;
+switching the integrator with `I` lets you *watch* symplectic vs. non-symplectic stability
+diverge on the live energy readout in the HUD. **Replay** mode plays back
+`data/cache/marco2_trajectory.npz` (falls back to live if the cache does not exist).
 
-**Controles:**
+**Controls:**
 
-| Tecla | Ação | Tecla | Ação |
+| Key | Action | Key | Action |
 |---|---|---|---|
-| `SPACE` | pausar / retomar | `T` | alternar trails |
-| `+` / `-` | acelerar / desacelerar tempo | `L` | alternar rótulos |
-| `I` | ciclar integrador (euler→semi→leapfrog→rk4) | `C` | limpar trails |
-| `V` | alternar visão interna / completa | `R` | resetar simulação |
-| scroll | zoom | arrastar | pan |
-| `H` | overlay de controles | `ESC` / `Q` | sair |
+| `SPACE` | pause / resume | `T` | toggle trails |
+| `+` / `-` | speed up / slow down time | `L` | toggle labels |
+| `I` | cycle integrator (euler→semi→leapfrog→rk4) | `C` | clear trails |
+| `V` | toggle inner / full view | `R` | reset simulation |
+| scroll | zoom | drag | pan |
+| `H` | controls overlay | `ESC` / `Q` | quit |
 
-**Captura headless** (sem display — usada para gerar as imagens do README):
+**Headless capture** (no display — used to generate the README images):
 
 ```bash
 python -m experiments.visualize --headless --frames 360 --substeps 40 \
     --view full --screenshot assets/screenshot_full.png --gif assets/orbits.gif
 ```
 
-### Testes
+### Tests
 
 ```bash
 python -m pytest tests/ -q
 ```
 
-**35 testes.** Cobrem: gradient check do núcleo (força = $-\nabla U$/m, com e sem
-softening), conservação
-parametrizada nos 4 integradores, problema de dois corpos, golden/regressão por hash,
-testes baseados em propriedades com Hypothesis, e o loader offline. (`test_smoke.py`
-também roda como script: `python tests/test_smoke.py`.)
+**35 tests.** They cover: the core gradient check (force = $-\nabla U$/m, with and without
+softening), conservation parametrized across the 4 integrators, the two-body problem,
+golden/regression by hash, property-based tests with Hypothesis, and the offline loader.
+(`test_smoke.py` also runs as a script: `python tests/test_smoke.py`.)
 
 ---
 
-## Validação / Resultados
+## Validation / Results
 
-Todos os números abaixo são **medidos** pelos scripts deste repositório.
+All the numbers below are **measured** by the scripts in this repository.
 
-### Gradient check do núcleo
-$\mathbf{a} = -\tfrac{1}{m}\nabla U$ por diferenças finitas centrais — erro máximo
-**< 1e-7**. Prova que `forces.py` e `diagnostics.py` são mutuamente consistentes.
+### Core gradient check
+$\mathbf{a} = -\tfrac{1}{m}\nabla U$ by central finite differences — maximum error
+**< 1e-7**. Proves that `forces.py` and `diagnostics.py` are mutually consistent.
 
-### Marco 1 — Sol-Terra, Leapfrog, 10 anos
-| Métrica | Valor medido |
+### Milestone 1 — Sun–Earth, Leapfrog, 10 years
+| Metric | Measured value |
 |---|---|
-| Período orbital | 1.000021 ano (erro **0,002%**) |
-| Deriva de energia $|\Delta E/E_0|$ máx | **6,3e-10**, sem crescimento secular |
-| Momento linear, CM, momento angular | conservados na precisão de máquina |
+| Orbital period | 1.000021 yr (error **0.002%**) |
+| Max energy drift $|\Delta E/E_0|$ | **6.3e-10**, no secular growth |
+| Linear momentum, CM, angular momentum | conserved to machine precision |
 
-### Marco 2 — Sistema Solar real (Horizons, 100 anos)
-| Planeta | Período medido | Período real | Erro |
+### Milestone 2 — Real Solar System (Horizons, 100 years)
+| Planet | Measured period | Real period | Error |
 |---|---:|---:|---:|
-| Mercúrio | 0,241 | 0,2408 | 0,05% |
-| Vênus | 0,615 | 0,6152 | 0,002% |
-| Terra | 1,000 | 1,0000 | 0,005% |
-| Marte | 1,880 | 1,8808 | 0,04% |
+| Mercury | 0.241 | 0.2408 | 0.05% |
+| Venus | 0.615 | 0.6152 | 0.002% |
+| Earth | 1.000 | 1.0000 | 0.005% |
+| Mars | 1.880 | 1.8808 | 0.04% |
 
-Conservação: $|\Delta E/E|$ máx **3,5e-7** (limitada, sem deriva secular); momento angular
-e baricentro na precisão de máquina.
+Conservation: max $|\Delta E/E|$ **3.5e-7** (bounded, no secular drift); angular momentum
+and barycenter to machine precision.
 
-### Experimento-assinatura — deriva de energia (~400 órbitas)
-| Integrador | Ordem | Simplético | $|\Delta E/E_0|$ final |
+### Signature experiment — energy drift (~400 orbits)
+| Integrator | Order | Symplectic | final $|\Delta E/E_0|$ |
 |---|:---:|:---:|---:|
-| Euler explícito | 1 | não | **0,91** (espirala para fora) |
-| Euler semi-implícito | 1 | sim | 2,5e-3 (limitado) |
-| Leapfrog / Verlet | 2 | sim | 7,5e-6 (limitado) |
-| RK4 | 4 | não | 2,9e-7 (ótimo a curto prazo; deriva secular lenta) |
+| Explicit Euler | 1 | no | **0.91** (spirals outward) |
+| Semi-implicit Euler | 1 | yes | 2.5e-3 (bounded) |
+| Leapfrog / Verlet | 2 | yes | 7.5e-6 (bounded) |
+| RK4 | 4 | no | 2.9e-7 (best in the short term; slow secular drift) |
 
-### Suíte de testes
-**35 passed** — conservação parametrizada (4 integradores), dois corpos, golden por hash,
-property-based (Hypothesis), loader offline.
-
----
-
-## Roadmap / próximos passos
-
-O núcleo está validado; os próximos marcos *ainda não estão implementados* e definem a
-direção do projeto:
-
-- **Marco 4 — Sandbox interativo:** cenários de *gravity assist*, pontos de Lagrange,
-  edição de condições iniciais ao vivo.
-- **Marco 5 — Barnes-Hut $O(N \log N)$:** árvore octal para escalar de dezenas para
-  **milhares** de corpos, superando o gargalo $O(N^2)$ da soma direta.
-- **Marco 6 — Correção relativística pós-newtoniana:** termo de 1ª ordem PN para
-  reproduzir a **precessão do periélio de Mercúrio** (43"/século) — o teste clássico
-  que a gravidade newtoniana pura não captura.
-
-### Limitações e dívidas técnicas conhecidas
-
-- A soma de força é $O(N^2)$ e materializa o tensor `[N,N,3]`: ótima para N pequeno
-  (os marcos atuais), mas inviável para milhares de corpos até o Marco 5.
-- O Leapfrog faz **duas** avaliações de força por passo; a reutilização da segunda como
-  primeira do passo seguinte foi deixada de fora por clareza (micro-otimização pendente).
-- Passo de tempo **fixo**; não há controle adaptativo de erro nem timestep individual por
-  corpo (relevante para sistemas com escalas de tempo muito díspares).
-- O fallback offline do `data_loader` é **aproximado** (não *ephemeris-grade*): bom para
-  rodar em qualquer máquina, mas os números *ephemeris-grade* exigem a consulta ao
-  Horizons.
+### Test suite
+**35 passed** — parametrized conservation (4 integrators), two-body, golden by hash,
+property-based (Hypothesis), offline loader.
 
 ---
 
-## Créditos / licença
+## Roadmap / next steps
 
-- **Dados de efemérides:** NASA JPL Horizons (via `astroquery`), época J2000.
-- **Massas planetárias:** JPL planetary GM (DE440) / GM☉ — constantes físicas, **não**
-  derivadas da consulta de estado do Horizons (que retorna só cinemática).
+The core is validated; the next milestones are *not yet implemented* and define the
+direction of the project:
 
-Projeto de portfólio — Eduardo, Engenharia de Computação.
+- **Milestone 4 — Interactive sandbox:** *gravity assist* scenarios, Lagrange points,
+  live editing of initial conditions.
+- **Milestone 5 — Barnes-Hut $O(N \log N)$:** octree to scale from dozens to
+  **thousands** of bodies, beating the $O(N^2)$ bottleneck of the direct sum.
+- **Milestone 6 — Post-Newtonian relativistic correction:** 1st-order PN term to
+  reproduce **Mercury's perihelion precession** (43"/century) — the classic test that
+  pure Newtonian gravity does not capture.
+
+### Known limitations and technical debt
+
+- The force sum is $O(N^2)$ and materializes the `[N,N,3]` tensor: great for small N
+  (the current milestones), but infeasible for thousands of bodies until Milestone 5.
+- Leapfrog does **two** force evaluations per step; reusing the second as the first of the
+  next step was left out for clarity (pending micro-optimization).
+- **Fixed** time step; there is no adaptive error control nor per-body individual timestep
+  (relevant for systems with very disparate time scales).
+- The `data_loader` offline fallback is **approximate** (not *ephemeris-grade*): good for
+  running on any machine, but *ephemeris-grade* numbers require the Horizons query.
+
+---
+
+## Credits / license
+
+- **Ephemeris data:** NASA JPL Horizons (via `astroquery`), J2000 epoch.
+- **Planetary masses:** JPL planetary GM (DE440) / GM☉ — physical constants, **not**
+  derived from the Horizons state query (which returns kinematics only).
+- Licensed under the [MIT License](LICENSE).
+
+Portfolio project — Eduardo, Computer Engineering.
